@@ -184,7 +184,8 @@ export type UiActionName =
   | "leaderboards_opened"
   | "quit_requested"
   | "quit_cancelled"
-  | "rewarded_ad_requested";
+  | "rewarded_ad_requested"
+  | "artist_gallery_opened";
 
 export type EventEnvelope<T extends TelemetryEvent = TelemetryEvent> = T & EventContext;
 

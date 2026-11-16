@@ -33,6 +33,10 @@ import type { CorruptedBoostVariant } from "@/levels/types";
 import { SUPER_BULLET_VARIANTS, type BulletVariant } from "@/game/combat/BulletVariant";
 import { RoadManager } from "@/game/environment/road";
 import { SoundManager } from "@/game/sound/SoundManager";
+import { ColorCubeItem } from './items/colorCube/ColorCubeItem';
+import { useArtistStore } from '@/store/artistStore';
+import { ARTIST_PALETTE } from '@/configs/artist/palette';
+
 import type {
   Segment,
   SegmentCurve,
@@ -259,6 +263,17 @@ export class InteractiveItemsManager {
         )
       : undefined;
 
+    const artistStore = useArtistStore();
+    const artistActive =
+      artistStore.isActive &&
+      (artistStore.currentPainting?.pixels.length ?? 0) > 0;
+    const pendingPalette = artistActive ? artistStore.getPendingColors() : [];
+    const pickColorHex = (): string | null => {
+      if (pendingPalette.length === 0) return null;
+      const color = pendingPalette[Math.floor(Math.random() * pendingPalette.length)];
+      return ARTIST_PALETTE[color]?.hex ?? null;
+    };
+
     segment.pattern.forEach((row, rowIndex) => {
       const z = baseZ - rowIndex * segmentRowLength;
       const row_ = isReversed ? [...row].reverse() : row;
@@ -332,6 +347,48 @@ export class InteractiveItemsManager {
           const sin = Math.sin(spawnAngle);
           itemSpawnX = motion.pivotX + localPx * cos + localPz * sin;
           itemSpawnZ = motion.pivotZ + localPz * cos - localPx * sin;
+        }
+
+        // === Художник: интерактив заменяем на цветные кубики ===
+        if (artistActive) {
+          // Трамплин оставляем, но монеты по траектории не спавним.
+          if (value === LanePattern.JumpCoins) {
+            this.spawnJump(lane, dt, speed, z);
+            return;
+          }
+
+          // CoinLine → 3 кубика подряд
+          if (value === LanePattern.CoinLine) {
+            const items: BaseItem[] = [];
+            const lineZ = itemSpawnZ ?? z;
+            for (let i = 0; i < 3; i++) {
+              const hex = pickColorHex();
+              if (hex) items.push(this.spawnColorCube(lineZ - i * 4, hex, lane));
+            }
+            this.attachCurvedLineStates(items, curvedState, 4);
+            return;
+          }
+
+          // Всё остальное «интерактивное» → 1 кубик
+          const colorSpawnable =
+            value === LanePattern.Coin ||
+            value === LanePattern.Energon ||
+            value === LanePattern.Booster ||
+            value === LanePattern.Nitro ||
+            value === LanePattern.Shield ||
+            value === LanePattern.Magnet ||
+            value === LanePattern.BulletItem;
+
+          if (colorSpawnable) {
+            const hex = pickColorHex();
+            if (hex) {
+              this.attachCurvedState(
+                this.spawnColorCube(itemSpawnZ ?? z, hex, lane, itemSpawnX),
+                curvedState,
+              );
+            }
+            return;
+          }
         }
 
         switch (value) {
@@ -538,6 +595,24 @@ export class InteractiveItemsManager {
           return item;
       }
       return null;
+  }
+
+  public spawnColorCube(
+    baseZ: number,
+    hex: string,
+    laneIndex?: number,
+    xPos?: number,
+    source: ItemSpawnSource = 'segment',
+  ) {
+    const item = new ColorCubeItem(
+      baseZ,
+      hex,
+      laneIndex,
+      xPos,
+      this.getSurfaceItemY(baseZ, laneIndex),
+    );
+    this.addItem(item, source);
+    return item;
   }
 
   public spawnCoinLine(

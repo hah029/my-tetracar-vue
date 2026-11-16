@@ -40,50 +40,74 @@
             <button class="menu_btn btn_correction" @click="goBack">назад</button>
             <button class="menu_btn btn_correction primary" @click="startRace">старт</button>
             <button class="menu_btn btn_correction glass_mode" @click="startGlassRace">стакан</button>
+            <button class="menu_btn btn_correction artist_mode" @click="startArtistRace">художник</button>
         </div>
     </div>
 </template>
 
 <script setup lang="ts">
-import { useGameState } from "@/store/gameState";
-import { useLevelStore } from "@/store/levelStore";
-import { GameStates } from "@/game/core/GameState";
-import type { DifficultyId } from "@/levels/difficulties";
-import type { LevelId } from "@/levels";
-import { SoundManager } from "@/game/sound/SoundManager";
-import { useGlassStore } from '@/store/glassStore';
+    import { useGameState } from "@/store/gameState";
+    import { useLevelStore } from "@/store/levelStore";
+    import { GameStates } from "@/game/core/GameState";
+    import type { DifficultyId } from "@/levels/difficulties";
+    import type { LevelId } from "@/levels";
+    import { SoundManager } from "@/game/sound/SoundManager";
+    import { useGlassStore } from '@/store/glassStore';
+    import { useArtistStore } from '@/store/artistStore';
+    import { useModalMessageStore } from '@/store/modalMessageStore';
 
-const gameStore = useGameState();
-const levelStore = useLevelStore();
-const soundManager = SoundManager.getInstance();
-const glassStore = useGlassStore();
+    const modal = useModalMessageStore();
+    const gameStore = useGameState();
+    const levelStore = useLevelStore();
+    const soundManager = SoundManager.getInstance();
+    const glassStore = useGlassStore();
+    const artistStore = useArtistStore();
 
-function selectLevel(id: string) {
-    soundManager.playCue("uiSelect");
-    levelStore.selectLevel(id as LevelId);
-}
+    function selectLevel(id: string) {
+        soundManager.playCue("uiSelect");
+        levelStore.selectLevel(id as LevelId);
+    }
 
-function selectDifficulty(id: string) {
-    soundManager.playCue("uiSelect");
-    levelStore.selectDifficulty(id as DifficultyId);
-}
+    function selectDifficulty(id: string) {
+        soundManager.playCue("uiSelect");
+        levelStore.selectDifficulty(id as DifficultyId);
+    }
 
-function goBack() {
-    soundManager.playCue("uiSelect");
-    gameStore.setState(GameStates.Menu, "menu_button");
-}
+    function goBack() {
+        soundManager.playCue("uiSelect");
+        gameStore.setState(GameStates.Menu, "menu_button");
+    }
 
-function startRace() {
-    soundManager.playCue("uiSelect");
-    glassStore.deactivate();
-    gameStore.confirmLevelSelection();
-}
+    function startRace() {
+        soundManager.playCue('uiSelect');
+        glassStore.deactivate();
+        artistStore.deactivate();
+        gameStore.confirmLevelSelection();
+    }
 
-function startGlassRace() {
-    soundManager.playCue("uiSelect");
-    glassStore.activate();
-    gameStore.confirmLevelSelection();
-}
+    function startGlassRace() {
+        soundManager.playCue('uiSelect');
+        artistStore.deactivate();
+        glassStore.activate();
+        gameStore.confirmLevelSelection();
+    }
+
+    function startArtistRace() {
+        soundManager.playCue('uiSelect');
+
+        // Если индекс уехал за пределы массива (старый сохранённый прогресс)
+        // или текущая картина без пикселей — не пускаем в заезд, но говорим почему.
+        const painting = artistStore.currentPainting;
+        if (!painting || painting.pixels.length === 0) {
+            soundManager.playCue('actionRejected');
+            modal.show('Скоро появятся новые картины — загляни позже.');
+            return;
+        }
+
+        glassStore.deactivate();
+        artistStore.activate();
+        gameStore.confirmLevelSelection();
+    }
 </script>
 
 <style lang="scss" scoped>
@@ -279,5 +303,9 @@ function startGlassRace() {
 
 .glass_mode {
     color: #b780ff;
+}
+
+.artist_mode {
+  color: #5effb1;
 }
 </style>

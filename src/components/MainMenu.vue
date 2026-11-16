@@ -131,6 +131,7 @@
         { id: 2, text: foo.makeText("mainMenu.shop"), action: goToShop },
         { id: 3, text: foo.makeText("mainMenu.settings"), action: goToSettings },
         { id: 4, text: foo.makeText("mainMenu.leaderboards"), action: goToLeaderBoards },
+        { id: 5, text: foo.makeText("mainMenu.artistGallery", "artist gallery"), action: goToArtistGallery },
     ]);
 
     const businessButtons = computed(() => [
@@ -328,6 +329,13 @@
         if (hasAchievementsReward.value && isMainMenuEnabled.value) startAchievementsLoop();
     };
     // #endregion
+
+    function goToArtistGallery() {
+        soundManager.playCue("uiSelect");
+        isMainMenuEnabled.value = false;
+        setTimeout(() => gameStore.openArtistGallery(), 300);
+    };
+
 
     watch(
         () => gameStore.activeOverlay,

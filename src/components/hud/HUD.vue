@@ -41,7 +41,7 @@
         </div>
 
         <!-- Нижняя панель (бустеры) -->
-        <div v-if="showGameplayPanels && !glassStore.isActive" class="bottom_panel">
+        <div v-if="showGameplayPanels && !glassStore.isActive && !artistStore.isActive" class="bottom_panel">
             <div class="bottom_subpanel">
                 <template v-for="(group, groupIndex) in boosterGroups" :key="group.key">
                     <div class="booster_group" :class="`booster_group--${group.key}`">
@@ -78,9 +78,9 @@
             </div>
         </div>
 
-        <button v-if="showGameplayPanels && !glassStore.isActive" class="mobile_fire_button" :class="{ 'mobile_fire_button--ready': hasAmmo }" aria-label="Выстрел"
+        <button v-if="showGameplayPanels && !glassStore.isActive && !artistStore.isActive" class="mobile_fire_btn" :class="{ 'mobile_fire_btn--ready': hasAmmo }" aria-label="Выстрел"
             :disabled="!hasAmmo" @pointerdown.stop.prevent="shoot">
-            <img class="mobile_fire_button__icon" src="@/assets/images/hud/cube_bullet.svg" alt="" />
+            <img class="mobile_fire_btn__icon" src="@/assets/images/hud/cube_bullet.svg" alt="" />
         </button>
 
         <!-- FX-эффекты -->
@@ -103,6 +103,7 @@ import TouchZone from './panels/TouchZone.vue';
 import HudNotifications from './panels/HudNotifications.vue';
 import HudEffects from './panels/HudEffects.vue';
 import { useGlassStore } from '@/store/glassStore';
+import { useArtistStore } from '@/store/artistStore';
 
 // import CurrencyPanel from "@/components/ui/CurrencyPanel.vue";
 
@@ -114,6 +115,7 @@ const metaStore = useMetaStore();
 const environmentStore = useEnvironmentStore();
 const foo = createNewText();
 const glassStore = useGlassStore();
+const artistStore = useArtistStore();
 
 function getColorLuminance(hexColor: string): number {
     const normalized = hexColor.replace('#', '').trim();
@@ -306,7 +308,7 @@ $booster-icon-size: 1.875rem;
     --hud-timed-shadow: inset 0 0 1.2rem rgba(20, 42, 56, 0.05);
 }
 
-.mobile_fire_button {
+.mobile_fire_btn {
     position: absolute;
     z-index: 1;
     right: clamp(2rem, 5vmin, 3.2rem);
@@ -337,16 +339,16 @@ $booster-icon-size: 1.875rem;
     }
 }
 
-.mobile_fire_button--ready {
+.mobile_fire_btn--ready {
     animation: mobile-fire-pulse 1.8s ease-in-out infinite;
 }
 
-.mobile_fire_button__icon {
+.mobile_fire_btn__icon {
     width: 52%;
     filter: drop-shadow(0 0 0.5rem rgba(255, 98, 70, 0.85));
 }
 
-.mobile_fire_button:disabled .mobile_fire_button__icon {
+.mobile_fire_btn:disabled .mobile_fire_btn__icon {
     filter: none;
 }
 
@@ -364,7 +366,7 @@ $booster-icon-size: 1.875rem;
 }
 
 @media (hover: hover) and (pointer: fine) {
-    .mobile_fire_button {
+    .mobile_fire_btn {
         display: none;
     }
 }

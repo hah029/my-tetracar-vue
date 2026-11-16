@@ -7,6 +7,7 @@
     <HUD v-if="showHUD" />
     <GlassTower v-if="showGlass" />
     <GlassFlyLayer v-if="showGlass" />
+    <ArtistHud />
     <component :is="getUIComponent" class="ui_components_root" />
     <RightsPanel />
     <TeamLogo />
@@ -20,6 +21,7 @@
         <DailyGiftRoot v-if="gameState.activeOverlay === 'dailyGift'" />
         <FortuneWheelRoot v-if="gameState.activeOverlay === 'fortuneWheel'" />
         <ObjectivesRoot v-if="gameState.activeOverlay === 'objectives'" />
+        <ArtistGalleryRoot v-if="gameState.activeOverlay === 'artistGallery'" />
     </div>
 
     <!-- Панель с валютами -->
@@ -76,6 +78,10 @@
     import GlassTower from '@/components/glass/GlassTower.vue';
     import GlassFlyLayer from '@/components/glass/GlassFlyLayer.vue';
     import { useGlassStore } from '@/store/glassStore';
+
+    import ArtistGalleryRoot from '@/components/artist/ArtistGalleryRoot.vue';
+    import ArtistHud from '@/components/artist/ArtistHud.vue';
+
 
     const threeRoot = ref<HTMLDivElement | null>(null);
     const threeInstance = useThree(threeRoot);

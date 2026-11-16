@@ -17,6 +17,7 @@ import { BoosterItem } from "@/game/interactive/items/booster/BoosterItem";
 import type { BaseItem } from "@/game/interactive/items/BaseItem";
 import { RunTelemetry } from "@/telemetry";
 import { useGlassStore } from '@/store/glassStore';
+import { ColorCubeItem } from '@/game/interactive/items/colorCube/ColorCubeItem';
 
 export function GameLoop(
   game: ReturnType<typeof useGame>,
@@ -154,6 +155,11 @@ export function GameLoop(
             const booster = itemCollision.impactSubject as BaseItem;
             if (game.handleBoosterCollision(itemCollision)) {
               game.removeItem(booster);
+            }
+          } else if (itemCollision.impactSubject instanceof ColorCubeItem) {
+            const cube = itemCollision.impactSubject as ColorCubeItem;
+            if (game.handleColorCubeCollision(cube)) {
+              game.removeItem(cube);
             }
           }
         }

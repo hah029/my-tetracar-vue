@@ -9,6 +9,7 @@
         "shop": "shop",
         "settings": "settings",
         "leaderboards": "leaderboards",
+        "artistGallery": "gallery",
         "goBack": "back"
     },
     "businessMenu": {

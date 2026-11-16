@@ -12,6 +12,7 @@ import { useProgressStore } from "./store/progressStore";
 import { useDailyGiftStore } from "./store/dailyGiftStore";
 import { useObjectivesStore } from "./store/objectivesStore";
 import { useAudioStore } from "./store/audioStore";
+import { useArtistStore } from "./store/artistStore";
 import { useGameState } from "./store/gameState";
 import { PurchaseService } from "./purchase/PurchaseService";
 import {
@@ -100,6 +101,8 @@ async function init() {
   await new PurchaseService().recoverPendingPurchases();
   await useDailyGiftStore(pinia).restore();
   await useObjectivesStore(pinia).restore();
+  await useArtistStore(pinia).restore();
+  
   Telemetry.recoverAbandonedRun();
   Telemetry.emit({ type: "app.ready" });
 

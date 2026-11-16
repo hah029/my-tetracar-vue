@@ -25,7 +25,8 @@ type UIOverlay =
   | "objectives"
   | "quitConfirm"
   | "leaderBoards"
-  | "trainingScreen";
+  | "trainingScreen"
+  | "artistGallery";
 
 export type SettingsSection =
   | null
@@ -381,6 +382,15 @@ export const useGameState = defineStore("gameState", () => {
     activeOverlay.value = "shop";
   }
 
+  function openArtistGallery() {
+    Telemetry.emit({
+      type: "ui.action",
+      name: "artist_gallery_opened",
+      screen: currentState.value,
+    });
+    activeOverlay.value = "artistGallery";
+  }
+
   function openDailyGift() {
     Telemetry.emit({ type: "ui.action", name: "daily_gift_opened", screen: currentState.value });
     activeOverlay.value = "dailyGift";
@@ -480,6 +490,7 @@ export const useGameState = defineStore("gameState", () => {
     openSettings,
     setSettingsSection,
     openShop,
+    openArtistGallery,
     openDailyGift,
     openFortuneWheel,
     openObjectives,

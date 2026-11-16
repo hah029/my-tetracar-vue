@@ -45,6 +45,10 @@ import { useEnvironmentStore } from "@/store/environmentStore";
 import { RunTelemetry } from "@/telemetry";
 import { getObstacleKind } from "@/game/interactive/obstacle/telemetry";
 
+import { useArtistStore } from '@/store/artistStore';
+import { hexToArtistColor } from '@/configs/artist/palette';
+import type { ColorCubeItem } from '@/game/interactive/items/colorCube/ColorCubeItem';
+
 import { useGlassStore } from '@/store/glassStore';
 import type { CubeColor } from '@/game/modes/glass/types';
 
@@ -52,6 +56,7 @@ export function useGame() {
   const playerStore = usePlayerStore();
   const progressStore = useProgressStore();
   const levelStore = useLevelStore();
+  const artistStore = useArtistStore();
   const car = ref<CarRef>({
     mesh: new THREE.Group(),
     targetX: 0,
@@ -510,6 +515,7 @@ export function useGame() {
 
   function shoot() {
     if (useGameState().currentState != GameStates.Play) return;
+    if (glassStore.isActive || artistStore.isActive) return;
     const playerStore = usePlayerStore();
 
     if (!playerStore.canShoot()) {
@@ -795,6 +801,21 @@ export function useGame() {
     return false;
   }
 
+  function handleColorCubeCollision(cube: ColorCubeItem): boolean {
+    if (!artistStore.isActive) return false;
+
+    const color = hexToArtistColor(cube.hex);
+    if (!color) return false;
+
+    artistStore.addPixel(color);
+
+    const carPos = car.value.mesh.position;
+    spawnFlash('golden', carPos, 3);
+    soundManager.playCue('goldenPickup');
+
+    return true;
+  }
+
   function removeItem(item: BaseItem) {
     interactiveManager.removeItem(item);
   }
@@ -842,5 +863,6 @@ export function useGame() {
     handleBoosterCollision,
 
     removeItem,
+    handleColorCubeCollision,
   };
 }
