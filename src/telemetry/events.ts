@@ -25,7 +25,7 @@ export type ItemType =
   | "nitro"
   | "magnet";
 
-export type DestroyMethod = "bullet" | "shield" | "collision";
+export type DestroyMethod = "bullet" | "shield" | "collision" | "nitro";
 export type DefeatCause =
   | "obstacle_collision"
   | "lethal_magnet"

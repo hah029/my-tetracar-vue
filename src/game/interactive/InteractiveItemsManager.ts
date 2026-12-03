@@ -391,6 +391,92 @@ export class InteractiveItemsManager {
           }
         }
 
+
+                // === Режим Художник ===
+        if (artistActive) {
+            // Вспомогательная функция: с той же вероятностью, что в Классике
+            // (coins: { energon: 5, golden: 1000 }), превращаем позицию в энергон.
+            const shouldSpawnEnergon = (): boolean => {
+                const weights = useCommonStore().config.spawnProbabilities.coins;
+                const totalWeight =
+                    (weights.golden ?? 0) + (weights.energon ?? 0);
+                if (totalWeight <= 0) return false;
+                return Math.random() * totalWeight < (weights.energon ?? 0);
+            };
+
+            // Трамплин оставляем, но монеты на траектории не спавним.
+            if (value === LanePattern.JumpCoins) {
+                this.spawnJump(lane, dt, speed, z);
+                return;
+            }
+
+            // CoinLine → 3 позиции; каждая может стать энергоном (как в Классике).
+            if (value === LanePattern.CoinLine) {
+                const items: BaseItem[] = [];
+                const lineZ = itemSpawnZ ?? z;
+                for (let i = 0; i < 3; i++) {
+                    if (shouldSpawnEnergon()) {
+                        const energon = this.spawnEnergonCoin(
+                            lineZ - i * 4, lane,
+                        );
+                        if (energon) items.push(energon);
+                    } else {
+                        const hex = pickColorHex();
+                        if (hex) {
+                            items.push(this.spawnColorCube(
+                                lineZ - i * 4, hex, lane,
+                            ));
+                        }
+                    }
+                }
+                this.attachCurvedLineStates(items, curvedState, 4);
+                return;
+            }
+
+            // Coin и Energon → монетный слот: с шансом энергон, иначе цветной кубик.
+            if (value === LanePattern.Coin || value === LanePattern.Energon) {
+                if (shouldSpawnEnergon()) {
+                    this.attachCurvedState(
+                        this.spawnEnergonCoin(itemSpawnZ ?? z, lane, itemSpawnX),
+                        curvedState,
+                    );
+                } else {
+                    const hex = pickColorHex();
+                    if (hex) {
+                        this.attachCurvedState(
+                            this.spawnColorCube(
+                                itemSpawnZ ?? z, hex, lane, itemSpawnX,
+                            ),
+                            curvedState,
+                        );
+                    }
+                }
+                return;
+            }
+
+            // Бустеры (Nitro/Shield/Magnet/BulletItem/Booster) → цветной кубик,
+            // без шанса энергона (это не «монетные» слоты).
+            const colorSpawnable =
+                value === LanePattern.Booster ||
+                value === LanePattern.Nitro ||
+                value === LanePattern.Shield ||
+                value === LanePattern.Magnet ||
+                value === LanePattern.BulletItem;
+
+            if (colorSpawnable) {
+                const hex = pickColorHex();
+                if (hex) {
+                    this.attachCurvedState(
+                        this.spawnColorCube(
+                            itemSpawnZ ?? z, hex, lane, itemSpawnX,
+                        ),
+                        curvedState,
+                    );
+                }
+                return;
+            }
+        }
+
         switch (value) {
           case LanePattern.Obstacle:
             this.obstacleManager

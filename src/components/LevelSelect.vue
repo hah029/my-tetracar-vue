@@ -1,311 +1,224 @@
 <template>
     <div class="container level_select">
-        <section class="level_select_panel">
-            <div class="select_columns">
-                <div class="select_group">
-                    <h2 class="select_title">{{ $t("levelMenu.levelSelect.label") }}</h2>
-                    <div class="option_grid">
-                        <button v-for="level in levelStore.levels" :key="level.id" class="option_btn" :class="{
-                            active: levelStore.currentLevelId === level.id,
-                            unavailable: !level.enabled,
-                        }" :disabled="!level.enabled" @click="selectLevel(level.id)">
-                            <span class="option_swatch" :style="{
-                                background: level.visual.render.backgroundColor,
-                                borderColor: level.environment.road.laneColor,
-                            }" />
-                            <span class="option_text">
-                                <span class="option_name">{{ $t(`levelMenu.levelSelect.variants.${level.id}`) }}</span>
-                                <!-- <span class="option_meta">{{ level.environment.scenery.scenerySets.join(" / ") }}</span> -->
-                            </span>
-                            <span v-if="!level.enabled" class="option_status">{{ $t("levelMenu.soon") }}</span>
-                        </button>
-                    </div>
+        <div class="mode_tiles_grid">
+            <div class="mode_tile mode_tile--classic" @click="startClassic">
+                <div class="mode_tile_icon">
+                    <img class="mode_tile_icon_image" src="@/assets/images/hud/cube_golden.svg" />
                 </div>
-
-                <div class="select_group">
-                    <h2 class="select_title">{{ $t("levelMenu.difficultySelect.label") }}</h2>
-                    <div class="option_grid difficulty_grid">
-                        <button v-for="difficulty in levelStore.availableDifficulties" :key="difficulty.id"
-                            class="option_btn" :class="{ active: levelStore.currentDifficultyId === difficulty.id }"
-                            @click="selectDifficulty(difficulty.id)">
-                            <span class="option_name">{{ $t(`levelMenu.difficultySelect.variants.${difficulty.id}`)
-                            }}</span>
-                        </button>
-                    </div>
-                </div>
+                <div class="mode_tile_title">Классика</div>
+                <div class="mode_tile_footer">Играть</div>
             </div>
 
-        </section>
-        <div class="actions">
-            <button class="menu_btn btn_correction" @click="goBack">назад</button>
-            <button class="menu_btn btn_correction primary" @click="startRace">старт</button>
-            <button class="menu_btn btn_correction glass_mode" @click="startGlassRace">стакан</button>
-            <button class="menu_btn btn_correction artist_mode" @click="startArtistRace">художник</button>
+            <div class="mode_tile mode_tile--glass" @click="startGlass">
+                <div class="mode_tile_icon">
+                    <img class="mode_tile_icon_image" src="@/assets/images/hud/cube_armor.svg" />
+                </div>
+                <div class="mode_tile_title">Стакан</div>
+                <div class="mode_tile_footer">Играть</div>
+            </div>
+
+            <div class="mode_tile mode_tile--artist" @click="startArtist">
+                <div class="mode_tile_icon">
+                    <img class="mode_tile_icon_image" src="@/assets/images/cube_buttons/btn_desktop_daily_bonus.svg" />
+                </div>
+                <div class="mode_tile_title">Художник</div>
+                <div class="mode_tile_footer">Играть</div>
+            </div>
         </div>
+
+        <button class="menu_btn btn_correction back_button" @click="goBack">
+            Назад
+        </button>
     </div>
 </template>
 
 <script setup lang="ts">
-    import { useGameState } from "@/store/gameState";
-    import { useLevelStore } from "@/store/levelStore";
-    import { GameStates } from "@/game/core/GameState";
-    import type { DifficultyId } from "@/levels/difficulties";
-    import type { LevelId } from "@/levels";
-    import { SoundManager } from "@/game/sound/SoundManager";
-    import { useGlassStore } from '@/store/glassStore';
-    import { useArtistStore } from '@/store/artistStore';
-    import { useModalMessageStore } from '@/store/modalMessageStore';
+import { useGameState } from "@/store/gameState";
+import { GameStates } from "@/game/core/GameState";
+import { SoundManager } from "@/game/sound/SoundManager";
+import { useGlassStore } from "@/store/glassStore";
+import { useArtistStore } from "@/store/artistStore";
 
-    const modal = useModalMessageStore();
-    const gameStore = useGameState();
-    const levelStore = useLevelStore();
-    const soundManager = SoundManager.getInstance();
-    const glassStore = useGlassStore();
-    const artistStore = useArtistStore();
+const gameStore = useGameState();
+const glassStore = useGlassStore();
+const artistStore = useArtistStore();
+const soundManager = SoundManager.getInstance();
 
-    function selectLevel(id: string) {
-        soundManager.playCue("uiSelect");
-        levelStore.selectLevel(id as LevelId);
-    }
+function startClassic() {
+    soundManager.playCue("uiSelect");
+    glassStore.deactivate();
+    artistStore.deactivate();
+    // Как и раньше: LevelSelect → Countdown → (TrainingScreen если первый вход) → Play
+    gameStore.confirmLevelSelection();
+}
 
-    function selectDifficulty(id: string) {
-        soundManager.playCue("uiSelect");
-        levelStore.selectDifficulty(id as DifficultyId);
-    }
+function startGlass() {
+    soundManager.playCue("uiSelect");
+    artistStore.deactivate();
+    glassStore.activate();
+    gameStore.confirmLevelSelection();
+}
 
-    function goBack() {
-        soundManager.playCue("uiSelect");
-        gameStore.setState(GameStates.Menu, "menu_button");
-    }
+function startArtist() {
+    soundManager.playCue("uiSelect");
+    glassStore.deactivate();
+    // artistStore.activate() НЕ вызываем здесь — только при "Старт" в Галерее.
+    gameStore.openArtistGallery();
+}
 
-    function startRace() {
-        soundManager.playCue('uiSelect');
-        glassStore.deactivate();
-        artistStore.deactivate();
-        gameStore.confirmLevelSelection();
-    }
-
-    function startGlassRace() {
-        soundManager.playCue('uiSelect');
-        artistStore.deactivate();
-        glassStore.activate();
-        gameStore.confirmLevelSelection();
-    }
-
-    function startArtistRace() {
-        soundManager.playCue('uiSelect');
-
-        // Если индекс уехал за пределы массива (старый сохранённый прогресс)
-        // или текущая картина без пикселей — не пускаем в заезд, но говорим почему.
-        const painting = artistStore.currentPainting;
-        if (!painting || painting.pixels.length === 0) {
-            soundManager.playCue('actionRejected');
-            modal.show('Скоро появятся новые картины — загляни позже.');
-            return;
-        }
-
-        glassStore.deactivate();
-        artistStore.activate();
-        gameStore.confirmLevelSelection();
-    }
+function goBack() {
+    soundManager.playCue("uiSelect");
+    gameStore.setState(GameStates.Menu, "menu_button");
+}
 </script>
 
 <style lang="scss" scoped>
 @use "@/styles/menu.scss";
 @use "@/styles/typography" as *;
 @use "@/styles/colors" as *;
-
-.btn_correction {
-    @include text-button-size-s;
-    color: $color-yellow-super-light;
-}
+@use "@/styles/mixins" as *;
 
 .level_select {
     justify-content: center;
     background-color: rgba(0, 0, 0, 0.72);
     backdrop-filter: blur(2px);
+    gap: 3rem;
+    padding-bottom: 8vh;
 }
 
-.level_select_panel {
-    width: min(68rem, 92vw);
-    max-height: calc(100vh - clamp(7rem, 14vmin, 9rem));
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: clamp(1.2rem, 3vmin, 2rem);
-    margin-top: clamp(5rem, 12vmin, 8rem);
-    padding: 0 clamp(0.35rem, 1vmin, 0.65rem) 0.25rem 0;
-    align-items: start;
-    overflow-y: auto;
-    overflow-x: hidden;
-    box-sizing: border-box;
-    scrollbar-width: thin;
-    scrollbar-color: #575757 transparent;
-}
-
-.level_select_panel::-webkit-scrollbar {
-    width: 0.45rem;
-}
-
-.level_select_panel::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-.level_select_panel::-webkit-scrollbar-thumb {
-    background: rgba(87, 87, 87, 0.86);
-}
-
-.level_select_panel::-webkit-scrollbar-thumb:hover {
-    background: rgba(114, 179, 238, 0.82);
-}
-
-.select_columns {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 1.4rem;
-    align-items: start;
-}
-
-.select_group {
-    display: grid;
-    gap: 0.85rem;
-}
-
-.select_title {
-    margin: 0;
-    font-family: "vla_shu";
-    font-size: clamp(1rem, 2vmin, 1.25rem);
-    color: #72B3EE;
-    text-align: center;
-    font-weight: 400;
-    filter: drop-shadow(0 0 14px rgba(121, 190, 255, 0.75));
-}
-
-.option_grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 0.75rem;
-}
-
-.difficulty_grid {
-    grid-template-columns: 1fr;
-}
-
-.option_btn {
-    min-height: 4.0rem;
-    padding: 0.85rem 1rem;
-    border: 1px solid rgba(215, 251, 255, 0.28);
-    background: rgba(2, 7, 16, 0.56);
-    color: #FDFFE3;
-    cursor: pointer;
+.mode_tiles_grid {
     display: flex;
-    align-items: center;
-    gap: 0.85rem;
-    text-align: left;
-    font-family: "jost-regular";
-    transition: border-color 0.12s ease, background 0.12s ease, filter 0.12s ease;
-}
-
-.option_btn:hover,
-.option_btn.active {
-    border-color: rgba(114, 179, 238, 0.95);
-    background: rgba(10, 25, 44, 0.76);
-    filter: drop-shadow(0 0 14px rgba(121, 190, 255, 0.55));
-}
-
-.option_btn.unavailable {
-    cursor: not-allowed;
-    opacity: 0.5;
-    filter: grayscale(0.75);
-}
-
-.option_btn.unavailable:hover {
-    border-color: rgba(215, 251, 255, 0.28);
-    background: rgba(2, 7, 16, 0.56);
-    filter: grayscale(0.75);
-}
-
-.option_name,
-.option_meta {
-    display: block;
-    overflow-wrap: anywhere;
-    align-items: center;
-    text-transform: capitalize;
-}
-
-.option_status {
-    margin-left: auto;
-    padding: 0.2rem 0.45rem;
-    border: 1px solid rgba(255, 217, 92, 0.72);
-    color: #FFD95C;
-    font-size: clamp(0.68rem, 1.2vmin, 0.78rem);
-    text-transform: uppercase;
-}
-
-.option_swatch {
-    flex: 0 0 1.6rem;
-    width: 1.6rem;
-    height: 1.6rem;
-    border: 2px solid rgba(215, 251, 255, 0.75);
-    box-shadow: inset 0 0 16px rgba(255, 255, 255, 0.18);
-}
-
-.option_text {
-    min-width: 0;
-}
-
-.option_name {
-    font-size: clamp(0.9rem, 1.6vmin, 1rem);
-}
-
-.option_meta {
-    margin-top: 0.35rem;
-    font-size: clamp(0.68rem, 1.25vmin, 0.78rem);
-    color: rgba(215, 251, 255, 0.72);
-}
-
-.actions {
-    display: flex;
+    gap: 1.5rem;
     justify-content: center;
-    gap: 2rem;
-    margin: 1rem;
+    align-items: stretch;
+    flex-wrap: wrap;
+    max-width: 1000px;
 }
 
-.action_btn {
-    font-size: clamp(1.25rem, 2.8vmin, 1.8rem);
+.mode_tile {
+    position: relative;
+    min-width: 220px;
+    max-width: 260px;
+    min-height: 320px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 30px 24px 24px;
+    box-sizing: border-box;
+
+    background-color: rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(121, 190, 255, 0.55);
+    color: #e4e4e4;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+
+    &:hover {
+        transform: translateY(-0.25rem);
+        border-color: rgba(132, 210, 255, 0.85);
+        box-shadow: 0 0.5rem 1.8rem rgba(58, 150, 225, 0.16),
+                    inset 0 0 2rem rgba(74, 159, 220, 0.08);
+    }
 }
 
-.primary {
-    color: #FFD95C;
+.mode_tile--classic:hover {
+    border-color: rgba(255, 217, 92, 0.9);
+    box-shadow: 0 0.5rem 1.8rem rgba(255, 217, 92, 0.18),
+                inset 0 0 2rem rgba(255, 217, 92, 0.08);
+}
+
+.mode_tile--glass:hover {
+    border-color: rgba(121, 190, 255, 0.95);
+}
+
+.mode_tile--artist:hover {
+    border-color: rgba(94, 255, 177, 0.9);
+    box-shadow: 0 0.5rem 1.8rem rgba(94, 255, 177, 0.18),
+                inset 0 0 2rem rgba(94, 255, 177, 0.08);
+}
+
+.mode_tile_icon {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+}
+
+.mode_tile_icon_image {
+    width: 100px;
+    height: 100px;
+    transition: filter 0.3s ease;
+}
+
+.mode_tile--classic .mode_tile_icon_image {
+    filter: drop-shadow(0 0 20px rgba(255, 217, 92, 0.55));
+}
+
+.mode_tile--glass .mode_tile_icon_image {
+    filter: drop-shadow(0 0 20px rgba(121, 190, 255, 0.55));
+}
+
+.mode_tile--artist .mode_tile_icon_image {
+    filter: drop-shadow(0 0 20px rgba(94, 255, 177, 0.55));
+}
+
+.mode_tile_title {
+    font-family: 'vla_shu', sans-serif;
+    font-size: 22px;
+    color: #FDFFE3;
+    text-transform: uppercase;
+    text-align: center;
+    margin: 1rem 0;
+    letter-spacing: 0.5px;
+}
+
+.mode_tile_footer {
+    font-family: 'jost-light', sans-serif;
+    font-size: 14px;
+    color: rgba(228, 228, 228, 0.55);
+    text-transform: uppercase;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    width: 100%;
+    text-align: center;
+    transition: color 0.2s ease;
+}
+
+.mode_tile:hover .mode_tile_footer {
+    color: #FDFFE3;
+}
+
+.btn_correction {
+    font-family: 'vla_shu', sans-serif;
+    color: #FDFFE3;
+    font-size: 22px;
+}
+
+.back_button {
+    margin-top: 1rem;
 }
 
 @media (max-width: 720px) {
-    .level_select_panel {
-        width: min(92vw, 36rem);
-        margin-top: 6.4rem;
-        gap: 1.4rem;
-        max-height: calc(100vh - 8rem);
-        padding-bottom: 2rem;
-    }
-
-    .select_columns {
-        grid-template-columns: 1fr;
-    }
-
-    .option_btn {
-        min-height: 4.0rem;
-    }
-
-    .actions {
+    .mode_tiles_grid {
         gap: 1rem;
-        flex-wrap: wrap;
     }
-}
 
-.glass_mode {
-    color: #b780ff;
-}
+    .mode_tile {
+        min-width: 180px;
+        max-width: 220px;
+        min-height: 260px;
+        padding: 20px 16px 16px;
+    }
 
-.artist_mode {
-  color: #5effb1;
+    .mode_tile_icon_image {
+        width: 72px;
+        height: 72px;
+    }
+
+    .mode_tile_title {
+        font-size: 18px;
+    }
 }
 </style>
