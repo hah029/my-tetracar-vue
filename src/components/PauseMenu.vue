@@ -13,6 +13,35 @@
                     </div>
                 </Transition>
 
+                <div v-if="artistStore.isActive" class="pause_artist_progress">
+                    <div class="pause_artist_title">
+                        {{ artistStore.currentPainting?.title ?? "Картина" }}
+                    </div>
+                    <ArtistPaintingView
+                        v-if="artistStore.currentPainting"
+                        :painting="artistStore.currentPainting"
+                        :show-progress="true"
+                        :pixel-size="16"
+                    />
+                    <div class="pause_artist_metrics">
+                        <span class="pause_artist_percent">
+                            {{ artistStore.completionPercent }}%
+                        </span>
+                        <div class="pause_artist_colors">
+                            <span
+                                v-for="color in artistStore.currentPalette"
+                                :key="color"
+                                class="pause_artist_color"
+                                :style="{ '--swatch': ARTIST_PALETTE[color].hex }"
+                            >
+                                {{ artistStore.progressForCurrent[color] ?? 0 }}/{{
+                                    artistStore.requiredCounts[color] ?? 0
+                                }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Кнопки меню "Пауза" -->
                 <TransitionGroup v-if="gameStore.activeOverlay !== 'quitConfirm'" name="buttons_group_showing" tag="div"
                     class="buttons_group group_correction">
@@ -48,6 +77,9 @@ import { GameStates } from "@/game/core/GameState";
 import { createNewText } from '@/helpers/functions';
 import { useProgressStore } from "@/store/progressStore";
 import { SoundManager } from "@/game/sound/SoundManager";
+import { useArtistStore } from "@/store/artistStore";
+import { ARTIST_PALETTE } from "@/configs/artist/palette";
+import ArtistPaintingView from "@/components/artist/ArtistPaintingView.vue";
 
 const gameStore = useGameState();
 const foo = createNewText();
@@ -60,6 +92,7 @@ const isWarningShown = ref(false);
 const progressStore = useProgressStore();
 const { deviceType } = useDevice();
 const soundManager = SoundManager.getInstance();
+const artistStore = useArtistStore();
 
 // кнопки меню "Пауза"
 const menuButtonsPause = computed(() => [
@@ -264,5 +297,63 @@ onMounted(() => {
 .btn_correction {
     @include text-button-size-s;
     color: $color-yellow-super-light;
+}
+
+.pause_artist_progress {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 24px;
+    padding: 14px 18px;
+    background: rgba(0, 0, 0, 0.42);
+    border: 1px solid rgba(255, 217, 92, 0.35);
+    border-radius: 8px;
+}
+
+.pause_artist_title {
+    font-family: "vla_shu", sans-serif;
+    font-size: 16px;
+    color: #ffd95c;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.pause_artist_metrics {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.pause_artist_percent {
+    font-family: "vla_shu", sans-serif;
+    font-size: 20px;
+    color: #fdffe3;
+}
+
+.pause_artist_colors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+}
+
+.pause_artist_color {
+    font-family: "jost-light", sans-serif;
+    font-size: 12px;
+    color: #e4e4e4;
+    white-space: nowrap;
+
+    &::before {
+        content: "";
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 2px;
+        background: var(--swatch);
+        margin-right: 4px;
+        vertical-align: middle;
+        box-shadow: 0 0 4px var(--swatch);
+    }
 }
 </style>

@@ -51,8 +51,7 @@ const visible = computed(() => {
   return (
     artistStore.isActive &&
     (gameState.currentState === GameStates.Play ||
-      gameState.currentState === GameStates.Countdown ||
-      gameState.currentState === GameStates.Pause)
+      gameState.currentState === GameStates.Countdown)
   );
 });
 

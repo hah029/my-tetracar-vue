@@ -8,6 +8,8 @@
     <GlassTower v-if="showGlass" />
     <GlassFlyLayer v-if="showGlass" />
     <ArtistHud />
+    <ArtistCarProgress />
+
     <component :is="getUIComponent" class="ui_components_root" />
     <RightsPanel />
     <TeamLogo />
@@ -81,6 +83,7 @@
 
     import ArtistGalleryRoot from '@/components/artist/ArtistGalleryRoot.vue';
     import ArtistHud from '@/components/artist/ArtistHud.vue';
+    import ArtistCarProgress from "@/components/artist/ArtistCarProgress.vue";
 
 
     const threeRoot = ref<HTMLDivElement | null>(null);
