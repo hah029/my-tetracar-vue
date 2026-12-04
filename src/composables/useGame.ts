@@ -488,6 +488,7 @@ export function useGame() {
 
     // reset progress
     glassStore.reset();
+    artistStore.resetRevealState();
     progressStore.resetScore();
     progressStore.resetDistance();
     progressStore.resetCoins();
@@ -864,5 +865,7 @@ export function useGame() {
 
     removeItem,
     handleColorCubeCollision,
+    
+    refreshArtistColors: () => interactiveManager.refreshArtistColors(),
   };
 }

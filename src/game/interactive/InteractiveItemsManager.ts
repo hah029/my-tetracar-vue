@@ -701,6 +701,49 @@ export class InteractiveItemsManager {
     return item;
   }
 
+  /** Меняет цвет всех существующих ColorCubeItem на цвета текущей палитры. */
+public refreshArtistColors(): void {
+    const artistStore = useArtistStore();
+    if (!artistStore.isActive) return;
+
+    const pending = artistStore.getPendingColors();
+    if (pending.length === 0) return;
+
+    const pickHex = (): string | null => {
+        const color = pending[Math.floor(Math.random() * pending.length)];
+        return ARTIST_PALETTE[color]?.hex ?? null;
+    };
+
+    // Проходим по копии массива — removeItem мутирует this.items
+    const snapshot = [...this.items];
+    for (const item of snapshot) {
+        if (!(item instanceof ColorCubeItem)) continue;
+
+        const hex = pickHex();
+        if (!hex) continue;
+
+        // Сохраняем позицию и состояние
+        const laneIndex = item.userData.laneIndex as number | undefined;
+        const pos = item.position.clone();
+        const curvedState = item.userData.curvedItemState;
+
+        // Удаляем старый
+        this.removeItem(item);
+
+        // Создаём новый на тех же координатах
+        const next = new ColorCubeItem(
+            pos.z,
+            hex,
+            laneIndex,
+            pos.x,
+            pos.y,
+        );
+        if (curvedState) next.setCurvedItemState(curvedState);
+
+        this.addItem(next);
+    }
+}
+
   public spawnCoinLine(
     baseZ: number,
     laneIndex: number,

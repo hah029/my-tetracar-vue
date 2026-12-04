@@ -18,6 +18,7 @@ import type { BaseItem } from "@/game/interactive/items/BaseItem";
 import { RunTelemetry } from "@/telemetry";
 import { useGlassStore } from '@/store/glassStore';
 import { ColorCubeItem } from '@/game/interactive/items/colorCube/ColorCubeItem';
+import { useArtistStore } from "@/store/artistStore";
 
 export function GameLoop(
   game: ReturnType<typeof useGame>,
@@ -29,6 +30,7 @@ export function GameLoop(
   const playerStore = usePlayerStore();
   const progressStore = useProgressStore();
   const glassStore = useGlassStore();
+  const artistStore = useArtistStore();
 
   function updateDestruction(
     deltaTime: number,
@@ -56,6 +58,9 @@ export function GameLoop(
 
     const currentState = gameState.currentState;
     if (currentState === GameStates.Pause) {
+      return;
+    }
+    if (currentState === GameStates.Play && artistStore.revealState !== 'none') {
       return;
     }
 

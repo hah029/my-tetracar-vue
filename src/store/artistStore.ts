@@ -31,9 +31,14 @@ const defaultState = (): ArtistState => ({
 
 export const useArtistStore = defineStore('artist', () => {
   const state = ref<ArtistState>(defaultState());
+  type ArtistRevealState = 'none' | 'modal' | 'countdown';
+
   const isReady = ref(false);
   const isCompleting = ref(false);
   const isActive = ref(false);
+
+  const revealState = ref<ArtistRevealState>('none');
+  const completedForReveal = ref<PaintingConfig | null>(null);
 
   const currentPainting = computed<PaintingConfig | null>(() => {
     return ARTIST_PAINTINGS[state.value.currentPaintingIndex] ?? null;
@@ -140,17 +145,28 @@ export const useArtistStore = defineStore('artist', () => {
     if (!painting) return;
     isCompleting.value = true;
 
+    // Не начисляем и не сдвигаем индекс — только открываем модалку.
+    // Начисление и сдвиг произойдут в claimCompletedPainting()
+    // по клику «Получить».
+    completedForReveal.value = painting;
+    revealState.value = 'modal';
+
+    isCompleting.value = false;
+  }
+
+  async function claimCompletedPainting(): Promise<PaintingConfig | null> {
+    const painting = completedForReveal.value;
+    if (!painting) return null;
+    if (isCompleting.value) return null;
+    isCompleting.value = true;
+
     try {
-        await RewardProcessor.applyAll(painting.reward);
-        // persist currency / upgrades / skins to Platform
-        await useProgressStore().saveProgress();
+      await RewardProcessor.applyAll(painting.reward);
+      await useProgressStore().saveProgress();
     } catch (err) {
-        console.error('[ArtistStore] reward grant failed:', err);
-        // Награда не выдана — не двигаем прогресс, чтобы игрок мог повторить.
-        // (На MVP допустимо просто залогировать и продолжить, но для чистоты
-        //  лучше не терять награду.)
-        isCompleting.value = false;
-        return;
+      console.error('[ArtistStore] claim reward failed:', err);
+      isCompleting.value = false;
+      return null;
     }
 
     state.value.collection = [...state.value.collection, painting.id];
@@ -159,6 +175,28 @@ export const useArtistStore = defineStore('artist', () => {
     await persist();
 
     isCompleting.value = false;
+    return painting;
+  }
+
+  function startRevealCountdown() {
+    if (revealState.value === 'modal') {
+      revealState.value = 'countdown';
+    }
+  }
+
+  function finishRevealCountdown() {
+    revealState.value = 'none';
+    completedForReveal.value = null;
+  }
+
+  function cancelReveal() {
+    revealState.value = 'none';
+    completedForReveal.value = null;
+  }
+
+  function resetRevealState() {
+    revealState.value = 'none';
+    completedForReveal.value = null;
   }
 
   async function persist() {
@@ -230,8 +268,16 @@ export const useArtistStore = defineStore('artist', () => {
     addPixel,
     restore,
     persist,
+    completedForReveal,
+    claimCompletedPainting,
+    startRevealCountdown,
+    finishRevealCountdown,
+    cancelReveal,
+    resetRevealState,
+
     // dev
     addPixelDev,
     resetForDev,
+    revealState,
   };
 });

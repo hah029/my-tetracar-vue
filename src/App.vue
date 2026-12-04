@@ -29,6 +29,10 @@
     <!-- Панель с валютами -->
     <CurrencyPanel v-if="currencyPanelVariant" :variant="currencyPanelVariant" />
 
+    <!-- Модалка «картина открыта» и её countdown -->
+    <ArtistPaintingReveal />
+    <ArtistRevealCountdown />
+
     <!-- Анимируемый полет спрайтов (валюты и бустеров к currencyPanel)  -->
     <FlyingRewards />
 
@@ -84,6 +88,8 @@
     import ArtistGalleryRoot from '@/components/artist/ArtistGalleryRoot.vue';
     import ArtistHud from '@/components/artist/ArtistHud.vue';
     import ArtistCarProgress from "@/components/artist/ArtistCarProgress.vue";
+    import ArtistPaintingReveal from '@/components/artist/ArtistPaintingReveal.vue';
+    import ArtistRevealCountdown from '@/components/artist/ArtistRevealCountdown.vue';
 
 
     const threeRoot = ref<HTMLDivElement | null>(null);
