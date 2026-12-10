@@ -13,7 +13,7 @@
     </div>
 
     <div class="artist_card_meta">
-      <div class="artist_card_title">{{ painting.title }}</div>
+      <div class="artist_card_title">{{ getPaintingTitle(painting) }}</div>
       <div class="artist_card_size">{{ painting.width }}×{{ painting.height }}</div>
 
       <div v-if="status === 'current'" class="artist_card_status artist_card_status_current">
@@ -40,7 +40,7 @@
 import { computed } from 'vue';
 import ArtistPaintingView from './ArtistPaintingView.vue';
 import type { PaintingConfig } from '@/configs/artist/paintings';
-import { ARTIST_PAINTINGS } from '@/configs/artist/paintings';
+import { ARTIST_PAINTINGS, getPaintingTitle } from '@/configs/artist/paintings';
 import { useArtistStore } from '@/store/artistStore';
 import type { RewardDefinition } from '@/purchase/types';
 

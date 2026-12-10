@@ -11,7 +11,7 @@
             <div class="artist_gallery_current_info">
                 <div class="artist_gallery_current_label">Сейчас открываем</div>
                 <div class="artist_gallery_current_title">
-                    {{ artistStore.currentPainting.title }}
+                    {{ getPaintingTitle(artistStore.currentPainting) }}
                 </div>
                 <div class="artist_gallery_current_progress">
                     {{ artistStore.completionPercent }}%
@@ -98,7 +98,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import ArtistPaintingView from './ArtistPaintingView.vue';
 import ArtistPaintingCard from './ArtistPaintingCard.vue';
-import { ARTIST_PAINTINGS } from '@/configs/artist/paintings';
+import { ARTIST_PAINTINGS, getPaintingTitle } from '@/configs/artist/paintings';
 import {
     ARTIST_PALETTE,
     BASE_ARTIST_COLORS,

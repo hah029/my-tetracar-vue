@@ -1,9 +1,11 @@
 import type { RewardDefinition } from '@/purchase/types';
-import rawData from '@/configs/artist/paintings.json'
+import rawData from '@/configs/artist/paintings.json';
+import i18next from 'i18next';
 
 export interface PaintingConfig {
   id: string;
-  title: string;
+  /** Объект с локализованными названиями: { ru: "Сердечко", en: "Heart" } */
+  title: Record<string, string>;
   width: number;
   height: number;
   /** Плоский массив hex-ов, row-major (сверху вниз). */
@@ -13,7 +15,7 @@ export interface PaintingConfig {
 
 interface RawPainting {
   id: string;
-  title: string;
+  title: Record<string, string>;
   width: number;
   height: number;
   pixels: number[];
@@ -45,3 +47,18 @@ export const ARTIST_PAINTINGS: PaintingConfig[] = data.paintings.map((raw) => ({
   pixels: raw.pixels.map(codeToHex),
   reward: raw.reward,
 }));
+
+/**
+ * Возвращает локализованное название картины.
+ * Приоритет: текущий язык интерфейса -> английский -> русский -> первый доступный.
+ */
+export function getPaintingTitle(painting: PaintingConfig): string {
+  const lang = i18next.resolvedLanguage || i18next.language || 'ru';
+  return (
+    painting.title[lang] ||
+    painting.title['en'] ||
+    painting.title['ru'] ||
+    Object.values(painting.title)[0] ||
+    'Unknown'
+  );
+}

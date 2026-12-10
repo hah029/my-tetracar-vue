@@ -3,7 +3,7 @@
         <div class="reveal_content">
             <div class="reveal_title">
                 Поздравляем!<br />
-                Рисунок «{{ painting.title }}» открыт!
+                Рисунок «{{ getPaintingTitle(painting) }}» открыт!
             </div>
 
             <div class="reveal_painting">
@@ -57,7 +57,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref, watch, inject } from 'vue';
 import ArtistPaintingView from './ArtistPaintingView.vue';
 import { useArtistStore } from '@/store/artistStore';
 import { useGameState } from '@/store/gameState';
@@ -65,9 +65,8 @@ import { useGlassStore } from '@/store/glassStore';
 import { useFlyingRewardsStore, type FlyingRewardItem } from '@/store/flyingRewardsStore';
 import { GameStates } from '@/game/core/GameState';
 import { SoundManager } from '@/game/sound/SoundManager';
-import type { PaintingConfig } from '@/configs/artist/paintings';
+import { getPaintingTitle, type PaintingConfig } from '@/configs/artist/paintings';
 import type { RewardDefinition } from '@/purchase/types';
-import { inject } from 'vue';
 
 const artistStore = useArtistStore();
 const gameState = useGameState();
@@ -81,17 +80,22 @@ const showQuitConfirm = ref(false);
 
 const game = inject<{ refreshArtistColors?: () => void } | null>('game', null);
 
+// 1. Сначала объявляем painting
+const painting = computed<PaintingConfig | null>(() => artistStore.completedForReveal);
+
+// 2. Затем isVisible
 const isVisible = computed(
     () =>
         artistStore.revealState === 'modal' &&
-        gameState.currentState === GameStates.Play,
+        (gameState.currentState === GameStates.Play ||
+         gameState.currentState === GameStates.Pause),
 );
 
+// 3. И только теперь watch, который использует painting
 watch(
-    isVisible,
-    (visible) => {
-        if (visible) {
-            // Каждый раз, когда модалка открывается заново — сбрасываем состояние.
+    () => painting.value?.id,
+    (id) => {
+        if (id) {
             rewardClaimed.value = false;
             claiming.value = false;
             showQuitConfirm.value = false;
@@ -99,8 +103,6 @@ watch(
     },
     { immediate: true },
 );
-
-const painting = computed<PaintingConfig | null>(() => artistStore.completedForReveal);
 
 const rewardLabel = computed(() => {
     const p = painting.value;
@@ -175,8 +177,6 @@ async function claimReward() {
     const items = collectCurrencyRewards(p.reward);
     const uniqueTypes = new Set(items.map((i) => i.type));
 
-    // 1) СНАЧАЛА launch — pendingCount++,
-    //    чтобы useAnimatedNumber в CurrencyPanel зафиксировал heldValue.
     if (items.length > 0 && rewardLabelRef.value) {
         const rect = rewardLabelRef.value.getBoundingClientRect();
         flyingStore.launch({
@@ -188,10 +188,9 @@ async function claimReward() {
         });
     }
 
-    // 2) ПОТОМ начисление + сдвиг прогресса
     await artistStore.claimCompletedPainting();
+    game?.refreshArtistColors?.();
 
-    // 3) Ждём прилёта спрайтов
     if (items.length === 0) {
         rewardClaimed.value = true;
         claiming.value = false;
@@ -220,11 +219,9 @@ async function claimReward() {
 
 function continueGame() {
     SoundManager.getInstance().playCue('uiSelect');
-
-    // 1) Сначала — заменить все старые кубики на цвета новой палитры.
-    game?.refreshArtistColors?.();
-
-    // 2) Потом — запустить countdown.
+    if (gameState.currentState === GameStates.Pause) {
+        gameState.resumeGame();
+    }
     artistStore.startRevealCountdown();
 }
 
@@ -235,8 +232,6 @@ function confirmQuit() {
     artistStore.cancelReveal();
     glassStore.deactivate();
 
-    // Play → Menu напрямую не разрешён в FSM — идём через Pause.
-    // Vue батчит реактивность, поэтому PauseMenu не успеет мигнуть.
     gameState.setState(GameStates.Pause, 'quit_confirmed');
     gameState.setState(GameStates.Menu, 'quit_confirmed');
 }
