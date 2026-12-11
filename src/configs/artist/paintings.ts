@@ -8,7 +8,8 @@ export interface PaintingConfig {
   title: Record<string, string>;
   width: number;
   height: number;
-  /** Плоский массив hex-ов, row-major (сверху вниз). */
+  group: string;
+  difficulty: number;
   pixels: string[];
   reward: RewardDefinition[];
 }
@@ -18,6 +19,8 @@ interface RawPainting {
   title: Record<string, string>;
   width: number;
   height: number;
+  group: string;
+  difficulty: number;
   pixels: number[];
   reward: RewardDefinition[];
 }
@@ -44,6 +47,8 @@ export const ARTIST_PAINTINGS: PaintingConfig[] = data.paintings.map((raw) => ({
   title: raw.title,
   width: raw.width,
   height: raw.height,
+  group: raw.group ?? '',
+  difficulty: raw.difficulty ?? null,
   pixels: raw.pixels.map(codeToHex),
   reward: raw.reward,
 }));
